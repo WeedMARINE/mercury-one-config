@@ -36,13 +36,16 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 - Contact vs proximity mesh, first run (2026-11-18, bed 105, 9×9 contact SAMPLES=2 DROP=1 vs 15×15 proximity): shapes agree; proximity − contact range **0.104 mm** (−0.068 … +0.036). Two components: a smooth bias (proximity ~0.02 low on average, 0.04–0.06 low along the right edge / rear-right — eddy response drifting from the centre-calibrated model; this is what scan compensation fixes, above RatOS's 0.03 threshold) and a **row-alternating noise** of ~0.03 (rows Y240/154/96/10 vs the rows between — either single-sample contact noise or proximity scan-direction bias). (Resolved by the second run — see scan compensation above.) Profiles `contact` and `proximity` saved in printer.cfg (commit 1794792). Meanwhile first layers are centre-referenced by contact and adaptive meshes span regions with 0.01–0.03 error.
 
 ## START_PRINT (macros/print.cfg)
-`SET_GCODE_OFFSET Z=0` → home → park centre → bed heat + SOAK (default 10 min when BED ≥ 90) → nozzle 150 → `G28 Z METHOD=CONTACT CALIBRATE=1` (touch + model on the hot plate) → Z_TILT_ADJUST → `BED_MESH_CALIBRATE ADAPTIVE=1 RUNS=2` → `BEACON_APPLY_SCAN_COMPENSATION` → `G28 Z METHOD=CONTACT CALIBRATE=0` (final touch, Beacon order) → SMART_PARK → M109 → `_BEACON_APPLY_TEMP_OFFSET` → LINE_PURGE. END_PRINT resets the offset. Three nozzle touches per print is the Beacon-recommended sequence; the main failure mode is plastic on the tip (wiper, TODO #3).
+`SET_GCODE_OFFSET Z=0` → home → park centre → bed heat + SOAK (default 10 min when BED ≥ 90) → nozzle 150 → `NOZZLE_WIPE` → `G28 Z METHOD=CONTACT CALIBRATE=1` (touch + model on the hot plate) → Z_TILT_ADJUST → `BED_MESH_CALIBRATE ADAPTIVE=1 RUNS=2` → `BEACON_APPLY_SCAN_COMPENSATION` → `G28 Z METHOD=CONTACT CALIBRATE=0` (final touch, Beacon order) → SMART_PARK → M109 → `_BEACON_APPLY_TEMP_OFFSET` → `NOZZLE_WIPE` → LINE_PURGE. END_PRINT resets the offset. Three nozzle touches per print is the Beacon-recommended sequence; the main failure mode is plastic on the tip, which the wipes address.
+- **Nozzle wiper added 2026-12-01 (not yet verified on the printer):** Bambu Lab A1 silicone wiper on the left bed skirt panel, centre X -20 Y 93. `NOZZLE_WIPE` (settings.cfg `wipe_*`) runs at 150 °C before the first contact touch and at print temp before the purge. `wipe_z` (0 = bristle tops flush with the PEI) still needs tuning, 0 to -0.5, on the hot wipe: the first wipe uses the cold-bed Z and sits up to 0.25 mm deeper (soak drift).
+- `LINE_PURGE` keeps the line `purge_edge_inset` (3 mm) inside the sheet edge when a print is too large for the 20 mm front margin (commit 28f8b85); proven on the 21 h, 230 × 230 mm PLA print (tag `good-2026-12-01`).
 
 ## Beacon / maintenance macros (beacon.cfg, macros/filament.cfg)
 - `BEACON_POKE_TEST` — 5 pokes at centre, reports range (≤ 0.01 ok). After nozzle change / crash / odd first layers.
 - `BEACON_CONTACT_SPREAD [APPLY=1]` — 6 contact points within 1.5 mm of centre; reports range/median (APPLY lifts by the median). Re-run on a new sheet.
 - `BEACON_CONTACT_MESH BED=105 [SOAK=10]` — 9×9 contact mesh (profile `contact`) + proximity mesh (profile `proximity`) at temp; SAVE_CONFIG after. Run 2026-11-18 and 2026-11-19 (current `contact`/`proximity` profiles are run 2; run 1 is in git at 1794792).
 - `BEACON_CALIBRATE_NOZZLE_TEMP_OFFSET [TEMP=250 SOAK=180 SAVE=0]` — measures the expansion coefficient and reports it; stores only with SAVE=1.
+- Orbiter tangle signal (FTU): `debounce_delay: 1.0` on the button (ebb36.cfg), `tangle_detection` in settings.cfg (0 = console message only), head position logged on each trigger (commit 51d38f4). 21 h print with detection 0: no pauses, but tangle warnings still logged, so the triggers are sustained tension, not blips: likely PTFE path friction (TODO 24). Idle unload needs a 1 s hold.
 - `COLD_PULL [TEMP=220 PULL_TEMP=80]` — heat, extrude 30, cool, prompt to pull. `M600` — PAUSE + UNLOAD_FILAMENT (slicer colour change).
 - Adaptive heat soak: evaluated and dropped 2026-11-19 (see soak drift log).
 
@@ -61,7 +64,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 - **Derived copies** (PrusaSlicer has no inheritance between user profiles): `0.20 SPEED (RINGING TEST)` = `0.20 SPEED (TEST)` with outer-wall accel 6000; `Polymaker ASA @MercuryOne (RINGING TEST)` = the ASA (TEST) profile with slowdown 0. After editing a parent, diff the copy against it and apply the same edit so each stays one setting apart (verified 2026-11-25).
 - PLA filament checked against Prusa `Generic PLA @COREONE` (2026-11-24): cooling identical; differences all measured or deliberate (vol 30, EM 0.965, PA 0.05, overhang fan 100, first layer 225).
 
-## TODO (updated 2026-11-24)
+## TODO (updated 2026-12-01)
 **Hardware**
 4. Driver cooling — done 2026-11-24: second 40 mm fan on FAN3 over slots 3-4. Watch for a repeat of the Z1 stall (see HARDWARE.md, Motion).
 5. Bed thermal cutoff — KSD301 too big; axial thermal fuse (157 °C 10 A) in the live lead is the alternative. Parked; no unattended ASA until fitted.
@@ -77,11 +80,13 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 21. Skippable heat soak: pause-based soak with a timer, `SKIP_SOAK`, a HelixScreen prompt dialog with a Skip button, and a RESUME guard (Helix's print page has fixed controls, no custom buttons). Design described 2026-11-19; awaiting go for a commit summary.
 22. Optional: max_accel 10000 for infill/travel only, after a skipped-step test.
 23. DHCP reservation for the printer on the router (address changed .50 → .51 on 2026-11-27).
+24. Filament path: re-route the PTFE tube to cut friction (tangle warnings during the 21 h print); then print with `tangle_detection` 1 again (settings.cfg in git still has 1; the 21 h print ran with it switched to 0).
+25. Nozzle wipe: verify cold, then tune `wipe_z` hot, then a full print (test plan 2026-12-01).
 **Slicer**
 2/15. **0.30 tuning** — SPEED done in both materials (see PrusaSlicer section). Left: reprint the handle on `0.30 STRUCTURAL (TEST)`; optional ASA wall measurement for EM. Parked: fan on after 3 layers instead of 4 if the ASA base lip bothers a real part (filament setting, affects 0.20 too).
 16. PETG profile when a spool is opened (PA ≈ 0.07 expected).
 17. PLA stringing re-test at 220 °C.
 18. "0.20 SPEED PLA" faster variant — only if PLA time matters.
 **Design**
-3. **Nozzle wiper + poop chute redesign** — Ender 5 frame (not Plus); ~5 mm gap between plate and frame → needs an indexer for the steel plate. Once it exists, START_PRINT purge and PURGE move off the bed, and a wipe can precede the contact touch.
+3. **Poop chute redesign** (wiper fitted 2026-12-01, see START_PRINT) — Ender 5 frame (not Plus); ~5 mm gap between plate and frame → needs an indexer for the steel plate. Once it exists, START_PRINT purge and PURGE move off the bed, and a wipe can precede the contact touch.
 **Done since last note**: fan shroud fitted and shapers retuned, Klipper 0.14.0 update verified; scan compensation module + profile live, layout commit (settings.cfg, board_pins), soak drift logged and adaptive soak dropped; nozzle expansion offset (multiplier 1.125) + Z_OFFSET_APPLY_PROBE override, beacon.cfg/ebb36.cfg split, poke/spread diagnostics (both excellent), contact-vs-proximity mesh measured, COLD_PULL, M600, slicer accel 6000, RINGING TEST slicer copies; Beacon RevH installed (contact homing, z_tilt, 15×15 mesh, hooks with settle pauses), shapers re-measured at the nozzle and verified at 6000 accel, START_PRINT contact sequence at bed temp, CONFIG_PULL conflict-safe with MSG, 0.20 profiles + ASA/PLA filament profiles rewritten, ASA bracket verified, chopper noise fixed, BLTouch removed (items 1, 7, 8, 10 closed).

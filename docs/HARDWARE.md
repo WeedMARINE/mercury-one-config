@@ -162,3 +162,4 @@ and change together.
 | Tilt probe points (nozzle) | (40, -2), (230, -2), (130, 223) |
 | Mesh area | 10, 10 to 250, 240; 15 x 15 points |
 | Parking | End of print and pause at (240, 240); idle filament changes at (20, 5) with the bed lowered |
+| Nozzle wiper | Bambu Lab A1 silicone wiper (37.5 x 8 x 4.5 mm, bristles along Y) in a printed holder on the left bed skirt panel, outside the bed. Centre (-20, 93), Y 74.5 to 111.5; bristle tops flush with the PEI (holder adjustable +-3 mm by jack screw). X -20 is the left travel limit, so the wipe runs at X -19.5 |
