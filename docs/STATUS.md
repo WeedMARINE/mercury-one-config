@@ -37,7 +37,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 
 ## START_PRINT (macros/print.cfg)
 `SET_GCODE_OFFSET Z=0` → home → park centre → bed heat + SOAK (default 10 min when BED ≥ 90) → nozzle 150 → `NOZZLE_WIPE` → `G28 Z METHOD=CONTACT CALIBRATE=1` (touch + model on the hot plate) → Z_TILT_ADJUST → `BED_MESH_CALIBRATE ADAPTIVE=1 RUNS=2` → `BEACON_APPLY_SCAN_COMPENSATION` → `G28 Z METHOD=CONTACT CALIBRATE=0` (final touch, Beacon order) → SMART_PARK → M109 → `_BEACON_APPLY_TEMP_OFFSET` → `NOZZLE_WIPE` → LINE_PURGE. END_PRINT resets the offset. Three nozzle touches per print is the Beacon-recommended sequence; the main failure mode is plastic on the tip, which the wipes address.
-- **Nozzle wiper added 2026-12-01 (not yet verified on the printer):** Bambu Lab A1 silicone wiper on the left bed skirt panel, centre X -20 Y 93. `NOZZLE_WIPE` (settings.cfg `wipe_*`) runs at 150 °C before the first contact touch and at print temp before the purge. `wipe_z` (0 = bristle tops flush with the PEI) still needs tuning, 0 to -0.5, on the hot wipe: the first wipe uses the cold-bed Z and sits up to 0.25 mm deeper (soak drift).
+- **Nozzle wiper added 2026-12-01, verified cold, hot and on a full print (tag `good-2026-12-03`):** Bambu Lab A1 silicone wiper on the left bed skirt panel, centre X -20 Y 93. `NOZZLE_WIPE` (settings.cfg `wipe_*`) runs at 150 °C before the first contact touch and at print temp before the purge. `wipe_z` stays 0 (bristle tops flush with the PEI) after the hot test; go towards -0.5 if the wipe ever gets too light. The first wipe uses the cold-bed Z and sits up to 0.25 mm deeper (soak drift).
 - `LINE_PURGE` keeps the line `purge_edge_inset` (3 mm) inside the sheet edge when a print is too large for the 20 mm front margin (commit 28f8b85); proven on the 21 h, 230 × 230 mm PLA print (tag `good-2026-12-01`).
 
 ## Beacon / maintenance macros (beacon.cfg, macros/filament.cfg)
@@ -64,7 +64,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 - **Derived copies** (PrusaSlicer has no inheritance between user profiles): `0.20 SPEED (RINGING TEST)` = `0.20 SPEED (TEST)` with outer-wall accel 6000; `Polymaker ASA @MercuryOne (RINGING TEST)` = the ASA (TEST) profile with slowdown 0. After editing a parent, diff the copy against it and apply the same edit so each stays one setting apart (verified 2026-11-25).
 - PLA filament checked against Prusa `Generic PLA @COREONE` (2026-11-24): cooling identical; differences all measured or deliberate (vol 30, EM 0.965, PA 0.05, overhang fan 100, first layer 225).
 
-## TODO (updated 2026-12-01)
+## TODO (updated 2026-12-03)
 **Hardware**
 4. Driver cooling — done 2026-11-24: second 40 mm fan on FAN3 over slots 3-4. Watch for a repeat of the Z1 stall (see HARDWARE.md, Motion).
 5. Bed thermal cutoff — KSD301 too big; axial thermal fuse (157 °C 10 A) in the live lead is the alternative. Parked; no unattended ASA until fitted.
@@ -80,8 +80,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 21. Skippable heat soak: pause-based soak with a timer, `SKIP_SOAK`, a HelixScreen prompt dialog with a Skip button, and a RESUME guard (Helix's print page has fixed controls, no custom buttons). Design described 2026-11-19; awaiting go for a commit summary.
 22. Optional: max_accel 10000 for infill/travel only, after a skipped-step test.
 23. DHCP reservation for the printer on the router (address changed .50 → .51 on 2026-11-27).
-24. Filament path: re-route the PTFE tube to cut friction (tangle warnings during the 21 h print); then print with `tangle_detection` 1 again (settings.cfg in git still has 1; the 21 h print ran with it switched to 0).
-25. Nozzle wipe: verify cold, then tune `wipe_z` hot, then a full print (test plan 2026-12-01).
+24. Filament path: re-route the PTFE tube to cut friction (tangle warnings during the 21 h print); then set `tangle_detection` back to 1 (settings.cfg has 0 since the 21 h print).
 **Slicer**
 2/15. **0.30 tuning** — SPEED done in both materials (see PrusaSlicer section). Left: reprint the handle on `0.30 STRUCTURAL (TEST)`; optional ASA wall measurement for EM. Parked: fan on after 3 layers instead of 4 if the ASA base lip bothers a real part (filament setting, affects 0.20 too).
 16. PETG profile when a spool is opened (PA ≈ 0.07 expected).
