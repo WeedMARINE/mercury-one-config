@@ -3,7 +3,7 @@
 What has been tuned, decided and is still to do. Update after each session.
 The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUDE.md`.
 
-**Current state (2026-11-27):** commissioned and printing ASA and PLA at 0.20 and 0.30 mm on Klipper 0.14.0. Shapers retuned after the fan shroud; scan compensation and the nozzle expansion offset are live. 0.30 SPEED cubes pass in both materials; open: the handle reprint on 0.30 STRUCTURAL.
+**Current state (2026-12-03):** commissioned and printing ASA and PLA at 0.20 and 0.30 mm on Klipper 0.14.0. START_PRINT wipes the nozzle before the contact touch and before the purge. The bed has an independent thermal fuse (130 °C) with the firmware limit at 120 °C. Open quality item: the handle reprint on 0.30 STRUCTURAL. Open hardware item: PTFE tube routing (tangle warnings, detection switched to report-only).
 
 ## Environment
 - Klipper v0.14.0 (updated 2026-11-24 from v0.13.0-827), Python 3.13, Raspberry Pi OS Trixie.
@@ -12,7 +12,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 - `gcode_shell_command` extension (KIAUH) runs `scripts/config_pull.sh` / `config_push.sh`.
 - `scripts/klippy/beacon_scan_comp.py` symlinked into `~/klipper/klippy/extras`.
 - Moonraker's system package update fails while 4 libcamera/rpicam packages are kept back (`sudo apt full-upgrade`, or wait for the phased rollout).
-- Network: hostname `boommercuryone1` (`.local` via mDNS); DHCP address moved 192.168.1.50 → .51 (seen 2026-11-27). Moonraker (`host: 0.0.0.0`) and the web interface listen on IPv4 only while the name also resolves to an IPv6 address, so a client that tries IPv6 without falling back fails; SSH listens on both.
+- Network: hostname `boommercuryone1` (`.local` via mDNS); use the name, not an address. Since 2026-12-03 the printer sits behind a travel router on 10.101.25.x (the router keeps a WireGuard link to the home network), with a DHCP reservation; seen at 10.101.25.105. Before that it was on 192.168.1.x (.50, then .51). Moonraker (`host: 0.0.0.0`) and the web interface listen on IPv4 only while the name can also resolve to an IPv6 address, so a client that tries IPv6 without falling back fails; SSH listens on both. 10.0.0.0/8 is already in Moonraker's `trusted_clients`.
 
 ## Decisions (do not re-propose without new evidence)
 - Adaptive heat soak: not needed; fixed 10 min is adequate (soak log 2026-11-19).
@@ -22,6 +22,7 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 - ZV shaper on Y: no; 21 % residual vibration.
 - `max_accel` above 6000 on walls: no; limited by the 45 Hz Y mode. 10k for infill/travel only is parked.
 - Nozzle expansion: the first layer is the reference, not the calibration macro (0.0419 x 1.125).
+- Poop chute: dropped 2026-12-03. The wiper covers the contact-touch problem; purging stays on the bed (`LINE_PURGE`).
 
 ## Tuning results
 - **Input shaper, current (2026-11-24, after fitting the fan shroud; commit 36faeff):** X main peak 59.9 Hz (was 64.8; shroud mass) with a shoulder near 66 and a new small 125 Hz peak → **MZV 62.8** (2.1 % residual, allows ~11.6k). Y main 45.4 Hz unchanged, minor peaks 86 / 123 Hz → **MZV 46.6** (3.8 % residual, allows ~6.3k). **max_accel stays 6000.** The ~125 Hz peak on both axes is most likely the shroud itself — check its screws if fine wall ripple appears. 10k accel is possible for infill/travel only (walls limited by the 45 Hz Y mode; needs ~57 Hz for 10k on walls = lighter gantry) — parked, needs a skipped-step test first.
@@ -66,9 +67,6 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 
 ## TODO (updated 2026-12-03)
 **Hardware**
-4. Driver cooling — done 2026-11-24: second 40 mm fan on FAN3 over slots 3-4. Watch for a repeat of the Z1 stall (see HARDWARE.md, Motion).
-5. Bed thermal cutoff — done 2026-12-02: axial thermal fuse (130 °C 15 A) in the live lead, screwed to the rear of the plate (see HARDWARE.md, Bed). 2-3 ASA prints at bed 105 with no false trip. Bed `max_temp` lowered 130 → 120 so the firmware limit trips before the one-shot fuse.
-6. Smarter soak — closed: fixed 10 min is adequate (soak drift log).
 9. **Re-measure the build volume.** Z: real travel, then set `position_max` (250 is a placeholder). X/Y: re-check usable travel at each stop now the BLTouch mount is gone, then update the axis limits, slicer bed size, mesh area and tilt probe points together (separate config commit). Printer is operable on the current limits.
 **Software / config**
 11. `verify_heater` tuning for extruder after a long high-flow print.
@@ -77,15 +75,12 @@ The machine itself is described in `HARDWARE.md`; working rules are in `../CLAUD
 14. HelixScreen: enable confirm on emergency stop.
 19. Beacon follow-ups: watch a first layer in the rear-right with scan compensation on; contact/proximity set at bed 60 for PLA; nozzle expansion settled at 0.0419 × 1.125 (re-run the new report-only calibration only out of curiosity); optional per-filament squish via `Z_ADJUST` from slicer filament start G-code; consider `mesh_min` X 10 → 20 to drop the left-edge coil overhang.
 20. Skew calibration print.
-21. Skippable heat soak: pause-based soak with a timer, `SKIP_SOAK`, a HelixScreen prompt dialog with a Skip button, and a RESUME guard (Helix's print page has fixed controls, no custom buttons). Design described 2026-11-19; awaiting go for a commit summary.
+21. Skippable heat soak: pause-based soak with a timer, `SKIP_SOAK`, a HelixScreen prompt dialog with a Skip button, and a RESUME guard (Helix's print page has fixed controls, no custom buttons). Design described 2026-11-19; next step is a change summary for approval.
 22. Optional: max_accel 10000 for infill/travel only, after a skipped-step test.
-23. DHCP reservation for the printer on the router (address changed .50 → .51 on 2026-11-27).
 24. Filament path: re-route the PTFE tube to cut friction (tangle warnings during the 21 h print); then set `tangle_detection` back to 1 (settings.cfg has 0 since the 21 h print).
 **Slicer**
 2/15. **0.30 tuning** — SPEED done in both materials (see PrusaSlicer section). Left: reprint the handle on `0.30 STRUCTURAL (TEST)`; optional ASA wall measurement for EM. Parked: fan on after 3 layers instead of 4 if the ASA base lip bothers a real part (filament setting, affects 0.20 too).
 16. PETG profile when a spool is opened (PA ≈ 0.07 expected).
 17. PLA stringing re-test at 220 °C.
 18. "0.20 SPEED PLA" faster variant — only if PLA time matters.
-**Design**
-3. **Poop chute redesign** (wiper fitted 2026-12-01, see START_PRINT) — Ender 5 frame (not Plus); ~5 mm gap between plate and frame → needs an indexer for the steel plate. Once it exists, START_PRINT purge and PURGE move off the bed, and a wipe can precede the contact touch.
-**Done since last note**: fan shroud fitted and shapers retuned, Klipper 0.14.0 update verified; scan compensation module + profile live, layout commit (settings.cfg, board_pins), soak drift logged and adaptive soak dropped; nozzle expansion offset (multiplier 1.125) + Z_OFFSET_APPLY_PROBE override, beacon.cfg/ebb36.cfg split, poke/spread diagnostics (both excellent), contact-vs-proximity mesh measured, COLD_PULL, M600, slicer accel 6000, RINGING TEST slicer copies; Beacon RevH installed (contact homing, z_tilt, 15×15 mesh, hooks with settle pauses), shapers re-measured at the nozzle and verified at 6000 accel, START_PRINT contact sequence at bed temp, CONFIG_PULL conflict-safe with MSG, 0.20 profiles + ASA/PLA filament profiles rewritten, ASA bracket verified, chopper noise fixed, BLTouch removed (items 1, 7, 8, 10 closed).
+**Done since last note**: DHCP reservation for the printer set on the router 2026-12-03 (item 23 closed); poop chute dropped (item 3 closed, see Decisions); bed thermal fuse fitted 2026-12-02 and bed `max_temp` 120 verified live (item 5 closed; unattended ASA allowed again); nozzle wiper + `NOZZLE_WIPE` in START_PRINT (tag `good-2026-12-03`); `LINE_PURGE` edge inset and Orbiter tangle debounce (tag `good-2026-12-01`); 0.30 SPEED profiles tested in ASA and PLA; second driver fan fitted 2026-11-24 (item 4 closed; a repeat of the Z1 stall is the thing to watch, see HARDWARE.md, Motion); smarter soak closed, fixed 10 min is adequate (item 6). Earlier: fan shroud fitted and shapers retuned, Klipper 0.14.0 update verified; scan compensation module + profile live, layout commit (settings.cfg, board_pins), soak drift logged and adaptive soak dropped; nozzle expansion offset (multiplier 1.125) + Z_OFFSET_APPLY_PROBE override, beacon.cfg/ebb36.cfg split, poke/spread diagnostics (both excellent), contact-vs-proximity mesh measured, COLD_PULL, M600, slicer accel 6000, RINGING TEST slicer copies; Beacon RevH installed (contact homing, z_tilt, 15×15 mesh, hooks with settle pauses), shapers re-measured at the nozzle and verified at 6000 accel, START_PRINT contact sequence at bed temp, CONFIG_PULL conflict-safe with MSG, 0.20 profiles + ASA/PLA filament profiles rewritten, ASA bracket verified, chopper noise fixed, BLTouch removed (items 1, 7, 8, 10 closed).
