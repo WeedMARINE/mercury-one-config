@@ -29,8 +29,9 @@ Not recorded yet: frame outer dimensions, moving mass.
 | USB-C PD for the Pi | DC to USB-C PD converter (10-30 V input, 65 W max, right-angle plug), fed from the 24 V rail | Raspberry Pi 5 |
 | Mains 220 V | IEC inlet with T8A fuse | Bed heater through the solid-state relay |
 
-The bed has no independent thermal cutoff yet (see `STATUS.md`, TODO).
-Klipper cannot cut bed power if the relay fails closed.
+The bed has an independent thermal cutoff since 2026-12-02: an axial thermal
+fuse (130 C, 15 A) in the live lead, in case the relay fails closed, which
+Klipper cannot stop. See Bed.
 
 ## Motion
 
@@ -93,7 +94,8 @@ used during early commissioning has been removed.
 |---|---|
 | Heater | Hydra 600 W, 220 V mains |
 | Switching | Omron G3NA-210B solid-state relay, driven from the Octopus bed output |
-| Sensor | NTC 3950 on TH0; limit 130 C |
+| Sensor | NTC 3950 on TH0; firmware limit 120 C, kept below the thermal fuse |
+| Thermal fuse | Axial, 130 C, 15 A, in the live lead; screwed to an M3 threaded hole toward the rear of the plate (the symmetrical hole takes the ground cable). Fitted 2026-12-02. One-shot: replace it if it opens. No false trips on 2-3 ASA prints at bed 105 C; its holding temperature is not known, so a trip on a long ASA print is the first thing to suspect if the bed stops heating |
 | Surface | Textured steel sheet on a magnetic base; the magnet limits the bed to about 105 C |
 | Levelling | Three lead screws: front-left, front-right, rear-centre |
 | Flatness | About 0.39 mm twist: left-rear low, right-rear high (confirmed by contact probing) |
