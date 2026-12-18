@@ -95,6 +95,7 @@ used during early commissioning has been removed.
 | Heater | Hydra 600 W, 220 V mains |
 | Switching | Omron G3NA-210B solid-state relay, driven from the Octopus bed output |
 | Sensor | NTC 3950 on TH0; firmware limit 120 C, kept below the thermal fuse |
+| Surface sensor | Second NTC 100k 3950 on TH1 (PF4, board label T0), fitted 2026-12-18. Shown as `bed_surface`; monitor only, it does not control the heater. Mounted on the side of the heated bed at the rear-right, so it reads the edge of the plate, not the top of the steel sheet |
 | Thermal fuse | Axial, 130 C, 15 A, in the live lead; screwed to an M3 threaded hole toward the rear of the plate (the symmetrical hole takes the ground cable). Fitted 2026-12-02. One-shot: replace it if it opens. No false trips on 2-3 ASA prints at bed 105 C; its holding temperature is not known, so a trip on a long ASA print is the first thing to suspect if the bed stops heating |
 | Surface | Textured steel sheet on a magnetic base; the magnet limits the bed to about 105 C |
 | Levelling | Three lead screws: front-left, front-right, rear-centre |
@@ -123,7 +124,7 @@ MOTOR3's enable pin is PA2 on board revision V1.1 (it differs on V1.0).
 | Bed thermistor (TH0) | PF3 |
 | Driver fan 1 (FAN2) | PD12 |
 | Driver fan 2 (FAN3) | PD13 |
-| Spare thermistor input (TH1) | PF4 |
+| Bed surface thermistor (TH1, board label T0) | PF4 |
 | Spare fan outputs (FAN4, FAN5) | PD14, PD15 |
 
 **EBB36 GEN2 V1.0**
